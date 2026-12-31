@@ -123,6 +123,153 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
+  /// 类型分段（全部 / 寻物 / 招领）。
+  Widget _typeChip(String label, String? value) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: _provider.itemType == value,
+      onSelected: (_) => setState(() => _provider.setItemType(value)),
+    );
+  }
+
+  /// 高级筛选弹层：地点模糊匹配 + 事件时间范围（docs/01 §3.4 FR-04）。
+  Future<void> _openFilterSheet() async {
+    String location = _provider.location ?? '';
+    DateTime? startTime = _provider.startTime;
+    DateTime? endTime = _provider.endTime;
+
+    final bool? applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setSheetState) {
+            Future<void> pickDate(bool isStart) async {
+              final DateTime now = DateTime.now();
+              final DateTime initial = (isStart ? startTime : endTime) ?? now;
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: initial,
+                firstDate: DateTime(now.year - 5),
+                lastDate: DateTime(now.year + 1),
+              );
+              if (picked == null) {
+                return;
+              }
+              setSheetState(() {
+                if (isStart) {
+                  startTime = picked;
+                } else {
+                  endTime = picked;
+                }
+              });
+            }
+
+            String formatDate(DateTime? value) {
+              if (value == null) {
+                return '不限';
+              }
+              final String month = value.month.toString().padLeft(2, '0');
+              final String day = value.day.toString().padLeft(2, '0');
+              return '${value.year}-$month-$day';
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSizes.pagePadding,
+                        AppSizes.spacing16,
+                        AppSizes.pagePadding,
+                        AppSizes.spacing8,
+                      ),
+                      child: Text('筛选', style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
+                      child: TextFormField(
+                        initialValue: location,
+                        maxLength: 150,
+                        decoration: const InputDecoration(
+                          labelText: '地点（模糊匹配）',
+                          hintText: '例如：图书馆',
+                          counterText: '',
+                        ),
+                        onChanged: (String value) => location = value,
+                      ),
+                    ),
+                    const SizedBox(height: AppSizes.spacing12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => pickDate(true),
+                              child: Text('开始：${formatDate(startTime)}'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spacing8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => pickDate(false),
+                              child: Text('结束：${formatDate(endTime)}'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(AppSizes.pagePadding),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setSheetState(() {
+                                location = '';
+                                startTime = null;
+                                endTime = null;
+                              }),
+                              child: const Text('重置'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spacing12),
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton(
+                              onPressed: () => Navigator.of(sheetContext).pop(true),
+                              child: const Text('应用筛选'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || applied != true) {
+      return;
+    }
+    if (startTime != null && endTime != null && startTime!.isAfter(endTime!)) {
+      AppSnackbar.error(context, '开始时间不能晚于结束时间');
+      return;
+    }
+    setState(() {
+      _provider.setFilters(location: location, startTime: startTime, endTime: endTime);
+    });
+  }
+
   Widget _filterBar() {
     return Container(
       color: AppColors.surface,
@@ -133,6 +280,29 @@ class _SearchPageState extends State<SearchPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      _typeChip('全部', null),
+                      const SizedBox(width: AppSizes.spacing8),
+                      _typeChip('寻物', 'LOST'),
+                      const SizedBox(width: AppSizes.spacing8),
+                      _typeChip('招领', 'FOUND'),
+                    ],
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openFilterSheet,
+                icon: const Icon(Icons.tune, size: 18),
+                label: Text(_provider.hasAdvancedFilter ? '已筛' : '筛选'),
+              ),
+            ],
+          ),
           if (_categories.isNotEmpty)
             SizedBox(
               height: 36,

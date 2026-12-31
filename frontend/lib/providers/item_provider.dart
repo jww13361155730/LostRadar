@@ -23,6 +23,9 @@ class ItemProvider extends ChangeNotifier {
   String? _keyword;
   String? _itemType;
   int? _categoryId;
+  String? _location;
+  DateTime? _startTime;
+  DateTime? _endTime;
   String _sort = 'latest';
 
   List<ItemSummary> get items => List<ItemSummary>.unmodifiable(_items);
@@ -43,7 +46,16 @@ class ItemProvider extends ChangeNotifier {
 
   int? get categoryId => _categoryId;
 
+  String? get location => _location;
+
+  DateTime? get startTime => _startTime;
+
+  DateTime? get endTime => _endTime;
+
   String get sort => _sort;
+
+  /// 是否启用了"地点 / 时间范围"这类高级筛选（用于在搜索页显示筛选徽标）。
+  bool get hasAdvancedFilter => _location != null || _startTime != null || _endTime != null;
 
   /// 首次加载/刷新：总是从第 1 页开始并替换列表。
   Future<void> loadList() async {
@@ -55,6 +67,9 @@ class ItemProvider extends ChangeNotifier {
         keyword: _keyword,
         itemType: _itemType,
         categoryId: _categoryId,
+        location: _location,
+        startTime: _startTime,
+        endTime: _endTime,
         sort: _sort,
         page: 1,
         pageSize: pageSize,
@@ -85,6 +100,9 @@ class ItemProvider extends ChangeNotifier {
         keyword: _keyword,
         itemType: _itemType,
         categoryId: _categoryId,
+        location: _location,
+        startTime: _startTime,
+        endTime: _endTime,
         sort: _sort,
         page: _page + 1,
         pageSize: pageSize,
@@ -127,6 +145,26 @@ class ItemProvider extends ChangeNotifier {
       return;
     }
     _keyword = keyword;
+    if (reload) {
+      loadList();
+    }
+  }
+
+  /// 一次性设置"地点 + 事件时间范围"（可传 null 表示清除），随后重新加载第一页。
+  void setFilters({
+    String? location,
+    DateTime? startTime,
+    DateTime? endTime,
+    bool reload = true,
+  }) {
+    final String? normalized =
+        (location == null || location.trim().isEmpty) ? null : location.trim();
+    if (_location == normalized && _startTime == startTime && _endTime == endTime) {
+      return;
+    }
+    _location = normalized;
+    _startTime = startTime;
+    _endTime = endTime;
     if (reload) {
       loadList();
     }

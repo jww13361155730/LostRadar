@@ -17,6 +17,9 @@ class ItemService {
     String? keyword,
     String? itemType,
     int? categoryId,
+    String? location,
+    DateTime? startTime,
+    DateTime? endTime,
     String sort = 'latest',
     bool includeFinished = false,
     int page = 1,
@@ -32,6 +35,10 @@ class ItemService {
         'keyword': ?keyword,
         'item_type': ?itemType,
         'category_id': ?categoryId,
+        // 地点模糊匹配与事件时间范围（docs/01 §3.4 FR-04）
+        'location': ?location,
+        'start_time': ?startTime?.toIso8601String(),
+        'end_time': ?endTime?.toIso8601String(),
       },
       parser: asJsonMap,
     );

@@ -49,6 +49,10 @@ class LostRadarApp extends StatelessWidget {
         navigatorKey: AppNavigator.key,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        // 中文本地化：让日期选择器、返回按钮提示等系统组件显示中文（原先为英文）
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: const <Locale>[Locale('zh', 'CN'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         initialRoute: AppRoutes.splash,
         routes: <String, WidgetBuilder>{
           AppRoutes.splash: (_) => const SplashPage(),

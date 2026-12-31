@@ -17,7 +17,12 @@ class AdminAuditLogsView extends StatefulWidget {
   State<AdminAuditLogsView> createState() => _AdminAuditLogsViewState();
 }
 
-class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
+class _AdminAuditLogsViewState extends State<AdminAuditLogsView>
+    with AutomaticKeepAliveClientMixin<AdminAuditLogsView> {
+  // 切换管理端 Tab 时不销毁本视图：筛选条件、滚动位置与已加载分页都保留
+  @override
+  bool get wantKeepAlive => true;
+
   static const List<(String?, String)> _actionFilters = <(String?, String)>[
     (null, '全部操作'),
     ('ITEM_PUBLISH', '发布信息'),
@@ -124,6 +129,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Column(
       children: <Widget>[
         _filterLabel('操作类型'),

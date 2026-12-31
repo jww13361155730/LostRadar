@@ -21,7 +21,12 @@ class AdminCategoriesView extends StatefulWidget {
   State<AdminCategoriesView> createState() => _AdminCategoriesViewState();
 }
 
-class _AdminCategoriesViewState extends State<AdminCategoriesView> {
+class _AdminCategoriesViewState extends State<AdminCategoriesView>
+    with AutomaticKeepAliveClientMixin<AdminCategoriesView> {
+  // 切换管理端 Tab 时不销毁本视图：筛选条件、滚动位置与已加载分页都保留
+  @override
+  bool get wantKeepAlive => true;
+
   final AdminService _service = AdminService();
   final List<AdminCategory> _categories = <AdminCategory>[];
 
@@ -149,6 +154,7 @@ class _AdminCategoriesViewState extends State<AdminCategoriesView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Column(
       children: <Widget>[
         Container(

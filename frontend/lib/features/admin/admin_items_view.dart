@@ -19,7 +19,12 @@ class AdminItemsView extends StatefulWidget {
   State<AdminItemsView> createState() => _AdminItemsViewState();
 }
 
-class _AdminItemsViewState extends State<AdminItemsView> {
+class _AdminItemsViewState extends State<AdminItemsView>
+    with AutomaticKeepAliveClientMixin<AdminItemsView> {
+  // 切换管理端 Tab 时不销毁本视图：筛选条件、滚动位置与已加载分页都保留
+  @override
+  bool get wantKeepAlive => true;
+
   final AdminService _service = AdminService();
   final TextEditingController _keywordController = TextEditingController();
 
@@ -134,6 +139,7 @@ class _AdminItemsViewState extends State<AdminItemsView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Column(
       children: <Widget>[
         Container(

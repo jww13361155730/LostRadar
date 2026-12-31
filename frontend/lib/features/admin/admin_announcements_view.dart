@@ -18,7 +18,12 @@ class AdminAnnouncementsView extends StatefulWidget {
   State<AdminAnnouncementsView> createState() => _AdminAnnouncementsViewState();
 }
 
-class _AdminAnnouncementsViewState extends State<AdminAnnouncementsView> {
+class _AdminAnnouncementsViewState extends State<AdminAnnouncementsView>
+    with AutomaticKeepAliveClientMixin<AdminAnnouncementsView> {
+  // 切换管理端 Tab 时不销毁本视图：筛选条件、滚动位置与已加载分页都保留
+  @override
+  bool get wantKeepAlive => true;
+
   final AdminService _service = AdminService();
   int _reloadToken = 0;
 
@@ -130,6 +135,7 @@ class _AdminAnnouncementsViewState extends State<AdminAnnouncementsView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       body: AdminPagedList<AdminAnnouncement>(
         reloadToken: _reloadToken,

@@ -94,7 +94,16 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
     }
   }
 
+  /// 收藏连点节流（300ms）：`_favoriteBusy` 只挡请求进行中的点击，请求返回后的连续点击仍需拦一层。
+  DateTime? _lastFavoriteTapAt;
+
   Future<void> _toggleFavorite() async {
+    final DateTime now = DateTime.now();
+    final DateTime? lastTap = _lastFavoriteTapAt;
+    if (lastTap != null && now.difference(lastTap) < const Duration(milliseconds: 300)) {
+      return;
+    }
+    _lastFavoriteTapAt = now;
     final ItemDetail? detail = _detail;
     if (detail == null || _favoriteBusy) {
       return;

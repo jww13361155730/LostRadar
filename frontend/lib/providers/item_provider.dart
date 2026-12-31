@@ -180,8 +180,17 @@ class ItemProvider extends ChangeNotifier {
     }
   }
 
+  /// 收藏连点节流（300ms）：请求很快返回时，连续点击会让收藏状态来回翻转，这里直接忽略重复点击。
+  DateTime? _lastFavoriteToggleAt;
+
   /// 收藏/取消收藏（详情页也复用本方法处理列表里的同一条数据）。
   Future<bool> toggleFavorite(int itemId) async {
+    final DateTime now = DateTime.now();
+    final DateTime? last = _lastFavoriteToggleAt;
+    if (last != null && now.difference(last) < const Duration(milliseconds: 300)) {
+      return false;
+    }
+    _lastFavoriteToggleAt = now;
     final int index = _items.indexWhere((ItemSummary item) => item.id == itemId);
     if (index < 0) {
       return false;

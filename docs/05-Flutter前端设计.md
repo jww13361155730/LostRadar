@@ -247,6 +247,20 @@ App 启动
 4. 失败处理：信息已创建但图片失败时提示"信息已提交，N 张图片上传失败，可在编辑页补传"。
 5. 头像：`POST /auth/me/avatar` 单独上传，成功后刷新 `AuthProvider.currentUser.avatarUrl`。
 
+### 9.1 图片展示三态（`lib/widgets/item_cover.dart`）
+
+列表卡片、详情页封面与多图画廊统一由 `ItemCover` 渲染，三种状态严格区分、互不冒充：
+
+| 状态 | 触发条件 | 展示 |
+| --- | --- | --- |
+| 有真实图片 | `imageUrl` 非空且加载成功 | `CachedNetworkImage` 正常显示，`BoxFit.cover` |
+| 没有图片 | `imageUrl` 为空（该物品确实没有上传图片） | 按分类绘制的本地插画：柔和渐变底 + 半透明装饰圆 + 分类图标，而不是灰色占位块 |
+| 加载失败 | URL 非空但请求失败 | 灰底 + 破图图标 + 文案"图片加载失败，点击重试"，点击后 `CachedNetworkImage.evictFromCache` 并递增重建 key 重新请求 |
+
+关键约束：**加载失败不得退化成"没有图片"的插画**，否则会把网络或磁盘问题掩盖成"该物品没有图片"，用户无从发现和补救。加载中在插画上叠一个细进度圈，避免闪灰。
+
+插画配色按 `categories.icon` 取：`devices` 蓝、`badge` 紫、`wallet` 橙、`menu_book` 绿、`checkroom` 粉；分类信息缺失时（首页"最新发布"只返回精简字段）按 `LOST`/`FOUND` 兜底选图标。
+
 ---
 
 ## 10. 空态 / 加载态 / 错误态 / 表单校验规范

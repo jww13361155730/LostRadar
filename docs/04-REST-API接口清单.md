@@ -178,8 +178,9 @@
 ```json
 {
   "item_id": 12,
+  "threshold_met": true,
   "disclaimer": "匹配分数仅为系统推荐依据，不代表物品已确认属于某人，认领请以发布者核实为准。",
-  "matches": [
+  "candidates": [
     {
       "item": { "id": 31, "item_type": "FOUND", "title": "小米充电宝", "location": "图书馆二楼", "event_time": "2026-12-25T16:00:00", "cover_image": "..." },
       "score": 82,
@@ -188,6 +189,8 @@
   ]
 }
 ```
+
+> **命名说明**：`GET /items/{item_id}/matches` 的响应字段固定为 **`candidates`**（匹配候选列表，最多 10 条），**不存在** `matches` 字段；`matches` 只用于 `/home/matches` 的接口路径与前端聚合数据（`HomeProvider.matches`），两者不是同一个东西，不要混用。
 
 **图片上传限制**：单张 ≤5MB，格式 jpg/jpeg/png/webp，每件物品最多 5 张；返回 `{ "images": [{ "id": 3, "file_path": "/uploads/items/2026/12/xxx.jpg", "sort_order": 0 }] }`。
 

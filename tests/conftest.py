@@ -276,6 +276,7 @@ DEV_DB_SNAPSHOT_AT_IMPORT = dev_db_snapshot()
 import pytest  # noqa: E402  （放在这里是为了强调：环境变量在上方已经设置完毕）
 
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 
@@ -308,7 +309,7 @@ def test_environment() -> Iterator[None]:
 
     TEST_UPLOAD_DIR_RAW.mkdir(parents=True, exist_ok=True)
 
-    # 会话开始：先释放旧连接，再逐个删除白名单里的 3 个文件，然后 create_all 重建
+    # 会话开始：先释放旧连接，再逐个删除白名单里的 3 个文件，然后按 Alembic 迁移重建表结构
     engine.dispose()
     deleted = delete_all_test_db_files(action="会话开始时重建测试库")
     logger.info("会话开始删除的测试库文件：%s", deleted or "（无，首次运行）")
@@ -356,3 +357,48 @@ def db_session() -> Iterator[Session]:
     finally:
         session.rollback()
         session.close()
+
+
+# --------------------------------------------------------------------------- 8. 逐用例数据隔离（阶段2）
+def truncate_business_tables() -> None:
+    """清空业务表里的**数据**，但保留表结构、索引与 ``alembic_version``。
+
+    为什么不用"删表重建"：每个用例都建一次表会把测试时间拉长好几倍；
+    为什么不用"事务回滚隔离"：请求走的是 ``get_db()`` 自己的连接，
+    把测试连接硬塞进去会绕开真实请求路径，测出来的东西不可信。
+    因此选择"按外键依赖逆序 DELETE"，简单、可预测，也不碰 P1~P9 的任何约束。
+    """
+    from sqlalchemy import text
+
+    from app import models  # noqa: F401  确保全部模型已注册到 Base.metadata
+    from app.database.base import Base
+    from app.database.session import SessionLocal
+
+    session = SessionLocal()
+    try:
+        for table in reversed(Base.metadata.sorted_tables):
+            session.execute(table.delete())
+        has_sequence = session.execute(
+            text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")
+        ).first()
+        if has_sequence:  # AUTOINCREMENT 表的自增计数也归零，让用例之间的 id 可预测
+            session.execute(text("DELETE FROM sqlite_sequence"))
+        session.commit()
+    except OperationalError as exc:  # 仍有连接持锁时不掩盖，只记录（避免污染后续用例）
+        session.rollback()
+        logger.warning("用例结束清理业务数据失败（数据库被占用）：%s", exc)
+    finally:
+        session.close()
+
+    # 分类是启动时写入的种子数据：逐用例清理后立即恢复，
+    # 让每个用例都从"生产环境启动后"的同一初始状态开始（分类 id 也保持 1~6）。
+    from app.database.init_db import seed_categories
+
+    seed_categories()
+
+
+@pytest.fixture(autouse=True)
+def clean_business_data() -> Iterator[None]:
+    """每个用例结束后清空业务数据，避免"上个用例注册的账号"污染下个用例。"""
+    yield
+    truncate_business_tables()

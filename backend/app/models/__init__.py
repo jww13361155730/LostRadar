@@ -1,13 +1,30 @@
 """模型注册入口。
 
 **所有 ORM 模型都必须在本文件里导入一次**，否则
-``Base.metadata.create_all()`` 建表时看不到它们（模型定义本身不会自动生效）。
-
-阶段1 只建立基础结构，尚未创建业务模型；后续阶段按
-docs/03-数据库设计.md 依次添加并在这里导入，例如::
-
-    from app.models.user import User  # noqa: F401
+``Base.metadata`` 里看不到它们（Alembic 自动生成迁移与应用建表都依赖这份元数据）。
 """
 from __future__ import annotations
 
-__all__: list[str] = []
+from app.models.announcement import Announcement
+from app.models.audit_log import AuditLog
+from app.models.category import Category
+from app.models.claim import Claim
+from app.models.favorite import Favorite
+from app.models.item import Item
+from app.models.item_image import ItemImage
+from app.models.notification import Notification
+from app.models.report import Report
+from app.models.user import User
+
+__all__ = [
+    "Announcement",
+    "AuditLog",
+    "Category",
+    "Claim",
+    "Favorite",
+    "Item",
+    "ItemImage",
+    "Notification",
+    "Report",
+    "User",
+]

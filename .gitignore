@@ -24,6 +24,10 @@ backend/uploads_test/
 logs/
 output/
 
+# ---- 交付材料与构建中间产物（保留在本地磁盘，不进 Git）----
+submission/
+.build-submission/
+
 # ---- 编辑器 / 系统 ----
 .idea/
 .vscode/

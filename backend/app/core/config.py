@@ -94,6 +94,17 @@ class Settings(BaseSettings):
 
     MATCH_SCORE_THRESHOLD: int = 60
 
+    # ------------------------------------------------------------------ 管理员初始化
+    # 只用于定位管理员账号（用户名/邮箱）；密码绝不写在配置里，
+    # 由脚本 backend/scripts/init_admin.py 用 getpass 交互输入（见 docs/03 §14、docs/09 S-2）。
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_EMAIL: str = "admin@lostradar.local"
+
+    # ------------------------------------------------------------------ 数据库迁移
+    # None = 按环境取默认值：开发/测试自动迁移，生产**不**自动迁移（需人工执行 alembic upgrade head）。
+    # 显式设置 DB_AUTO_MIGRATE=true/false 可覆盖默认行为。
+    DB_AUTO_MIGRATE: bool | None = None
+
 
     @field_validator("SQLITE_BUSY_TIMEOUT_MS")
     @classmethod
@@ -142,6 +153,12 @@ class Settings(BaseSettings):
         if self.APP_ENV != "test" and self.JWT_SECRET_KEY.strip() == PLACEHOLDER_JWT_SECRET:
             raise ValueError("JWT_SECRET_KEY 仍是 .env.example 中的占位值，请替换为随机字符串")
 
+        if self.APP_ENV == "production" and self.DB_AUTO_MIGRATE is True:
+            raise ValueError(
+                "生产环境不允许在应用启动时自动迁移：请人工确认后执行 alembic upgrade head，"
+                "并把 DB_AUTO_MIGRATE 设为 false 或删除该项"
+            )
+
         return self
 
     # ------------------------------------------------------------------ 便捷属性
@@ -164,6 +181,23 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """把 ``CORS_ORIGINS`` 逗号串拆成列表。"""
         return [item.strip() for item in self.CORS_ORIGINS.split(",") if item.strip()]
+
+    @property
+    def auto_migrate(self) -> bool:
+        """应用启动时是否自动执行 ``alembic upgrade head``。
+
+        - ``test``：**始终**自动迁移（测试库本来就要按 P1~P9 重建）；
+        - ``production``：**始终不**自动迁移，必须人工执行（配置 ``DB_AUTO_MIGRATE=true`` 会在启动自检时报错）；
+        - ``development``：默认**不**迁移，只有显式配置 ``DB_AUTO_MIGRATE=true`` 才迁移。
+
+        即使关闭自动迁移，启动时仍会执行只读结构自检（见 ``init_db.assert_schema_current``），
+        不会因为"不迁移"就跳过结构检查。
+        """
+        if self.APP_ENV == "test":
+            return True
+        if self.APP_ENV == "production":
+            return False
+        return self.DB_AUTO_MIGRATE is True
 
 
 @lru_cache(maxsize=1)

@@ -56,6 +56,13 @@ class BusinessError(AppException):
     code = 1000
 
 
+class UnauthorizedError(AppException):
+    """401 / 1001：未登录、token 无效或已过期。"""
+
+    status_code = 401
+    code = 1001
+
+
 class PermissionDeniedError(AppException):
     """403 / 1002：已登录但无权限，或账号被禁用。"""
 
@@ -75,6 +82,13 @@ class ConflictError(AppException):
 
     status_code = 409
     code = 1005
+
+
+class FileTooLargeError(AppException):
+    """413 / 1007：上传文件超过大小限制。"""
+
+    status_code = 413
+    code = 1007
 
 
 class DataConsistencyError(Exception):
